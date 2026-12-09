@@ -1,11 +1,19 @@
 const SCORES = 'astral:leaderboard:scores';
 const NAMES = 'astral:leaderboard:names';
 
+function credentials() {
+    return {
+        url: process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL,
+        token: process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
+    };
+}
+
 async function redis(command) {
-    const response = await fetch(process.env.UPSTASH_REDIS_REST_URL, {
+    const { url, token } = credentials();
+    const response = await fetch(url, {
         method: 'POST',
         headers: {
-            Authorization: 'Bearer ' + process.env.UPSTASH_REDIS_REST_TOKEN,
+            Authorization: 'Bearer ' + token,
             'Content-Type': 'application/json'
         },
         body: JSON.stringify(command),
@@ -21,7 +29,8 @@ module.exports = async function handler(req, res) {
         res.setHeader('Allow', 'GET, POST');
         return res.status(405).json({ error: 'Method not allowed' });
     }
-    if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    const { url, token } = credentials();
+    if (!url || !token) {
         res.setHeader('Cache-Control', 'no-store');
         return res.status(503).json({ error: 'Leaderboard storage has not been connected' });
     }
